@@ -18,205 +18,230 @@ export interface ExportOptions {
 export async function exportAsImage(options: ExportOptions): Promise<void> {
   const { format, content, personaName = 'PersonaVerse', theme = 'light' } = options;
 
-  // Create temporary container
-  const container = document.createElement('div');
-  container.style.position = 'absolute';
-  container.style.left = '-9999px';
-  document.body.appendChild(container);
-
   try {
-    // Generate HTML based on format
-    const html = generateExportHTML(format, content, personaName, theme);
-    container.innerHTML = html;
-
-    // Wait for fonts and styles to load
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    // Use html2canvas if available, otherwise use basic canvas
-    const canvas = await htmlToCanvas(container.firstChild as HTMLElement);
+    // Create canvas directly
+    const canvas = await createImageCanvas(format, content, personaName, theme);
     
     // Download the image
     const blob = await canvasToBlob(canvas);
     downloadBlob(blob, `${format}-${Date.now()}.png`);
-  } finally {
-    document.body.removeChild(container);
+  } catch (error) {
+    console.error('Export error:', error);
+    throw new Error('Failed to export image. Please try again.');
   }
 }
 
 /**
- * Generate HTML for different export formats
+ * Create image canvas directly using Canvas API
  */
-function generateExportHTML(
+async function createImageCanvas(
   format: ExportFormat,
   content: string,
   personaName: string,
   theme: 'light' | 'dark'
-): string {
+): Promise<HTMLCanvasElement> {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d')!;
+
+  // Set dimensions based on format
+  const dimensions = getFormatDimensions(format);
+  canvas.width = dimensions.width;
+  canvas.height = dimensions.height;
+
+  // Colors
   const bgColor = theme === 'dark' ? '#1f2937' : '#ffffff';
   const textColor = theme === 'dark' ? '#f3f4f6' : '#111827';
   const accentColor = '#6366f1';
+  const gradientStart = '#f97316';
+  const gradientEnd = '#10b981';
+
+  // Draw background
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Set text properties
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
   switch (format) {
     case 'instagram-square':
-      return `
-        <div style="
-          width: 1080px;
-          height: 1080px;
-          background: ${bgColor};
-          padding: 80px;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          align-items: center;
-          font-family: 'Inter', sans-serif;
-          box-sizing: border-box;
-        ">
-          <div style="
-            font-size: 48px;
-            font-weight: 700;
-            color: ${textColor};
-            text-align: center;
-            line-height: 1.4;
-            margin-bottom: 60px;
-          ">
-            ${escapeHtml(content.substring(0, 200))}
-          </div>
-          <div style="
-            width: 100%;
-            height: 4px;
-            background: linear-gradient(90deg, #f97316, #10b981);
-            margin: 40px 0;
-          "></div>
-          <div style="
-            font-size: 32px;
-            font-weight: 600;
-            color: ${accentColor};
-          ">
-            ${escapeHtml(personaName)}
-          </div>
-        </div>
-      `;
-
+      drawInstagramSquare(ctx, content, personaName, textColor, accentColor, gradientStart, gradientEnd, canvas.width, canvas.height);
+      break;
     case 'quote-card':
-      return `
-        <div style="
-          width: 1200px;
-          height: 630px;
-          background: linear-gradient(135deg, ${bgColor} 0%, ${theme === 'dark' ? '#374151' : '#f3f4f6'} 100%);
-          padding: 80px;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          font-family: 'Inter', sans-serif;
-          box-sizing: border-box;
-          position: relative;
-        ">
-          <div style="
-            font-size: 64px;
-            color: ${accentColor};
-            opacity: 0.2;
-            position: absolute;
-            top: 40px;
-            left: 60px;
-          ">"</div>
-          <div style="
-            font-size: 42px;
-            font-weight: 600;
-            color: ${textColor};
-            line-height: 1.5;
-            margin-bottom: 40px;
-            text-align: center;
-          ">
-            ${escapeHtml(content.substring(0, 150))}
-          </div>
-          <div style="
-            font-size: 28px;
-            font-weight: 500;
-            color: ${accentColor};
-            text-align: center;
-          ">
-            — ${escapeHtml(personaName)}
-          </div>
-        </div>
-      `;
-
+      drawQuoteCard(ctx, content, personaName, textColor, accentColor, bgColor, theme, canvas.width, canvas.height);
+      break;
     case 'carousel':
-      // Split content into chunks for carousel
-      const chunks = splitIntoChunks(content, 150);
-      const chunk = chunks[0]; // For now, export first slide
-      return `
-        <div style="
-          width: 1080px;
-          height: 1080px;
-          background: ${bgColor};
-          padding: 100px;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          font-family: 'Inter', sans-serif;
-          box-sizing: border-box;
-        ">
-          <div style="
-            font-size: 52px;
-            font-weight: 700;
-            color: ${textColor};
-            line-height: 1.4;
-          ">
-            ${escapeHtml(chunk)}
-          </div>
-          <div style="
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-          ">
-            <div style="
-              font-size: 28px;
-              font-weight: 600;
-              color: ${accentColor};
-            ">
-              ${escapeHtml(personaName)}
-            </div>
-            <div style="
-              font-size: 24px;
-              color: ${theme === 'dark' ? '#9ca3af' : '#6b7280'};
-            ">
-              1/${chunks.length}
-            </div>
-          </div>
-        </div>
-      `;
+      drawCarousel(ctx, content, personaName, textColor, accentColor, canvas.width, canvas.height);
+      break;
+  }
 
+  return canvas;
+}
+
+/**
+ * Get dimensions for format
+ */
+function getFormatDimensions(format: ExportFormat): { width: number; height: number } {
+  switch (format) {
+    case 'instagram-square':
+      return { width: 1080, height: 1080 };
+    case 'quote-card':
+      return { width: 1200, height: 630 };
+    case 'carousel':
+      return { width: 1080, height: 1080 };
     default:
-      throw new Error(`Unknown format: ${format}`);
+      return { width: 1080, height: 1080 };
   }
 }
 
 /**
- * Basic HTML to canvas conversion (fallback)
+ * Draw Instagram Square format
  */
-async function htmlToCanvas(element: HTMLElement): Promise<HTMLCanvasElement> {
-  // Try to use html2canvas if available
-  if (typeof (window as any).html2canvas === 'function') {
-    return (window as any).html2canvas(element, {
-      backgroundColor: null,
-      scale: 2,
-    });
+function drawInstagramSquare(
+  ctx: CanvasRenderingContext2D,
+  content: string,
+  personaName: string,
+  textColor: string,
+  accentColor: string,
+  gradientStart: string,
+  gradientEnd: string,
+  width: number,
+  height: number
+) {
+  // Main content
+  ctx.fillStyle = textColor;
+  ctx.font = 'bold 48px Arial, sans-serif';
+  wrapText(ctx, content.substring(0, 200), width / 2, height / 2 - 100, width - 160, 70);
+
+  // Gradient line
+  const gradient = ctx.createLinearGradient(80, height / 2 + 100, width - 80, height / 2 + 100);
+  gradient.addColorStop(0, gradientStart);
+  gradient.addColorStop(1, gradientEnd);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(80, height / 2 + 100, width - 160, 4);
+
+  // Persona name
+  ctx.fillStyle = accentColor;
+  ctx.font = 'bold 32px Arial, sans-serif';
+  ctx.fillText(personaName, width / 2, height / 2 + 180);
+}
+
+/**
+ * Draw Quote Card format
+ */
+function drawQuoteCard(
+  ctx: CanvasRenderingContext2D,
+  content: string,
+  personaName: string,
+  textColor: string,
+  accentColor: string,
+  bgColor: string,
+  theme: 'light' | 'dark',
+  width: number,
+  height: number
+) {
+  // Gradient background
+  const bgGradient = ctx.createLinearGradient(0, 0, width, height);
+  bgGradient.addColorStop(0, bgColor);
+  bgGradient.addColorStop(1, theme === 'dark' ? '#374151' : '#f3f4f6');
+  ctx.fillStyle = bgGradient;
+  ctx.fillRect(0, 0, width, height);
+
+  // Quote mark
+  ctx.fillStyle = accentColor;
+  ctx.globalAlpha = 0.2;
+  ctx.font = 'bold 64px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('"', 60, 80);
+  ctx.globalAlpha = 1;
+
+  // Main quote
+  ctx.fillStyle = textColor;
+  ctx.font = 'bold 42px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  wrapText(ctx, content.substring(0, 150), width / 2, height / 2, width - 160, 60);
+
+  // Attribution
+  ctx.fillStyle = accentColor;
+  ctx.font = '28px Arial, sans-serif';
+  ctx.fillText(`— ${personaName}`, width / 2, height - 100);
+}
+
+/**
+ * Draw Carousel format
+ */
+function drawCarousel(
+  ctx: CanvasRenderingContext2D,
+  content: string,
+  personaName: string,
+  textColor: string,
+  accentColor: string,
+  width: number,
+  height: number
+) {
+  const chunks = splitIntoChunks(content, 150);
+  const chunk = chunks[0];
+
+  // Main content
+  ctx.fillStyle = textColor;
+  ctx.font = 'bold 52px Arial, sans-serif';
+  ctx.textAlign = 'left';
+  wrapText(ctx, chunk, 100, 200, width - 200, 70);
+
+  // Persona name
+  ctx.fillStyle = accentColor;
+  ctx.font = 'bold 28px Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(personaName, 100, height - 100);
+
+  // Slide number
+  ctx.fillStyle = textColor;
+  ctx.globalAlpha = 0.6;
+  ctx.font = '24px Arial, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`1/${chunks.length}`, width - 100, height - 100);
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * Wrap text to fit within width
+ */
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number
+) {
+  const words = text.split(' ');
+  let line = '';
+  let currentY = y;
+  const lines: string[] = [];
+
+  // Calculate all lines first
+  for (let i = 0; i < words.length; i++) {
+    const testLine = line + words[i] + ' ';
+    const metrics = ctx.measureText(testLine);
+    
+    if (metrics.width > maxWidth && i > 0) {
+      lines.push(line);
+      line = words[i] + ' ';
+    } else {
+      line = testLine;
+    }
   }
+  lines.push(line);
 
-  // Fallback: basic canvas rendering
-  const canvas = document.createElement('canvas');
-  const rect = element.getBoundingClientRect();
-  canvas.width = rect.width * 2;
-  canvas.height = rect.height * 2;
-  const ctx = canvas.getContext('2d')!;
-  ctx.scale(2, 2);
+  // Center vertically
+  const totalHeight = lines.length * lineHeight;
+  currentY = y - (totalHeight / 2);
 
-  // Draw background
-  ctx.fillStyle = window.getComputedStyle(element).backgroundColor || '#ffffff';
-  ctx.fillRect(0, 0, rect.width, rect.height);
-
-  // Note: This is a simplified fallback. For production, use html2canvas library
-  return canvas;
+  // Draw lines
+  for (let i = 0; i < lines.length; i++) {
+    ctx.fillText(lines[i], x, currentY);
+    currentY += lineHeight;
+  }
 }
 
 /**
@@ -246,15 +271,6 @@ function downloadBlob(blob: Blob, filename: string): void {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
-}
-
-/**
- * Escape HTML special characters
- */
-function escapeHtml(text: string): string {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
 }
 
 /**

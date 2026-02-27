@@ -65,6 +65,11 @@ const server = app.listen(PORT, () => {
   console.log(`  - Export: GET http://localhost:${PORT}/tools/export/:format`);
   console.log(`\nVoice-to-Text:`);
   console.log(`  - Transcribe Audio: POST http://localhost:${PORT}/voice/transcribe`);
+  console.log(`\nScheduling:`);
+  console.log(`  - Get Scheduled Posts: GET http://localhost:${PORT}/api/schedule`);
+  console.log(`  - Create Schedule: POST http://localhost:${PORT}/api/schedule`);
+  console.log(`  - Update Schedule: PUT http://localhost:${PORT}/api/schedule/:id`);
+  console.log(`  - Delete Schedule: DELETE http://localhost:${PORT}/api/schedule/:id`);
   console.log('\n✨ Ready for Bharat-first adaptive intelligence!\n');
 });
 

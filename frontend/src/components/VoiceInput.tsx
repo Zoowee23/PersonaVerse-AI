@@ -12,6 +12,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Loader2 } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 interface VoiceInputProps {
   onTranscript: (text: string) => void;
@@ -32,7 +33,7 @@ export const VoiceInput: React.FC<VoiceInputProps> = ({
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<number | null>(null);
 
   const MAX_RECORDING_TIME = 120; // 2 minutes in seconds
 
@@ -173,46 +174,72 @@ export const VoiceInput: React.FC<VoiceInputProps> = ({
   };
 
   return (
-    <div className="relative inline-flex items-center">
-      <button
+    <div className="relative inline-flex items-center gap-2">
+      <motion.button
         type="button"
         onClick={handleClick}
         disabled={disabled || isTranscribing}
+        whileHover={{ scale: 1.1 }}
+        whileTap={{ scale: 0.9 }}
         className={`
-          relative p-2 rounded-lg transition-all duration-200
+          relative p-3 rounded-full transition-all duration-300 shadow-lg
           ${isRecording 
-            ? 'bg-red-500 hover:bg-red-600 animate-pulse' 
-            : 'bg-gradient-to-r from-orange-400 to-green-400 hover:from-orange-500 hover:to-green-500'
+            ? 'bg-gradient-to-r from-red-500 to-red-600 shadow-red-500/50 animate-pulse' 
+            : 'bg-gradient-to-r from-orange-500 to-green-500 hover:from-orange-600 hover:to-green-600 shadow-orange-500/30 hover:shadow-xl'
           }
           ${(disabled || isTranscribing) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
           ${className}
+          group
         `}
         title={isRecording ? 'Stop recording' : 'Start voice recording'}
       >
         {isTranscribing ? (
           <Loader2 className="w-5 h-5 text-white animate-spin" />
         ) : (
-          <Mic className={`w-5 h-5 text-white ${isRecording ? 'animate-pulse' : ''}`} />
+          <>
+            <Mic className={`w-5 h-5 text-white transition-transform duration-300 ${isRecording ? 'scale-110' : 'group-hover:scale-110'}`} />
+            {isRecording && (
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1.5, opacity: 0 }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+                className="absolute inset-0 rounded-full bg-red-500"
+              />
+            )}
+          </>
         )}
         
         {/* Recording indicator dot */}
         {isRecording && (
-          <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full animate-ping" />
+          <motion.span 
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full border-2 border-white animate-pulse"
+          />
         )}
-      </button>
+      </motion.button>
 
-      {/* Recording timer */}
+      {/* Recording timer with animation */}
       {isRecording && (
-        <span className="ml-2 text-sm font-mono text-red-600 font-semibold">
+        <motion.span 
+          initial={{ opacity: 0, x: -10 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="text-sm font-mono text-red-600 font-semibold bg-red-50 dark:bg-red-900/20 px-3 py-1 rounded-full"
+        >
           {formatTime(recordingTime)} / {formatTime(MAX_RECORDING_TIME)}
-        </span>
+        </motion.span>
       )}
 
-      {/* Transcribing indicator */}
+      {/* Transcribing indicator with animation */}
       {isTranscribing && (
-        <span className="ml-2 text-sm text-gray-600">
+        <motion.span 
+          initial={{ opacity: 0, x: -10 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="text-sm text-orange-600 font-medium bg-orange-50 dark:bg-orange-900/20 px-3 py-1 rounded-full flex items-center gap-2"
+        >
+          <span className="w-2 h-2 bg-orange-500 rounded-full animate-pulse" />
           Transcribing...
-        </span>
+        </motion.span>
       )}
     </div>
   );

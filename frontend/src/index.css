@@ -7,74 +7,108 @@
     font-family: 'Inter', system-ui, sans-serif;
   }
   
-  /* Light Theme (Default) */
+  /* Light Theme (Default) - Orange-Green Scheme */
   html.light {
-    --color-bg-primary: 249 250 251;
+    --color-bg-primary: 255 251 245;
     --color-bg-secondary: 255 255 255;
-    --color-bg-tertiary: 243 244 246;
+    --color-bg-tertiary: 254 243 230;
     --color-text-primary: 17 24 39;
     --color-text-secondary: 75 85 99;
     --color-text-tertiary: 156 163 175;
-    --color-border: 229 231 235;
-    --color-hover: 243 244 246;
-    --color-primary: 99 102 241;
-    --color-primary-hover: 79 70 229;
+    --color-border: 254 215 170;
+    --color-hover: 255 247 237;
+    --color-primary: 249 115 22;
+    --color-primary-hover: 234 88 12;
+    --color-accent: 34 197 94;
+    --color-accent-hover: 22 163 74;
     --color-surface: 255 255 255;
     --color-card-bg: 255 255 255;
   }
   
-  /* Dark Theme */
+  /* Dark Theme - Orange-Green Scheme */
   html.dark {
     --color-bg-primary: 17 24 39;
     --color-bg-secondary: 31 41 55;
     --color-bg-tertiary: 55 65 81;
-    --color-text-primary: 243 244 246;
-    --color-text-secondary: 209 213 219;
+    --color-text-primary: 254 243 230;
+    --color-text-secondary: 253 186 116;
     --color-text-tertiary: 156 163 175;
-    --color-border: 55 65 81;
+    --color-border: 67 56 47;
     --color-hover: 55 65 81;
-    --color-primary: 99 102 241;
-    --color-primary-hover: 129 140 248;
+    --color-primary: 249 115 22;
+    --color-primary-hover: 251 146 60;
+    --color-accent: 34 197 94;
+    --color-accent-hover: 74 222 128;
     --color-surface: 31 41 55;
     --color-card-bg: 31 41 55;
   }
   
-  /* Grey Theme */
+  /* Grey Theme - Orange-Green Scheme */
   html.grey {
     --color-bg-primary: 71 85 105;
     --color-bg-secondary: 100 116 139;
     --color-bg-tertiary: 51 65 85;
-    --color-text-primary: 248 250 252;
-    --color-text-secondary: 226 232 240;
+    --color-text-primary: 254 243 230;
+    --color-text-secondary: 253 186 116;
     --color-text-tertiary: 203 213 225;
     --color-border: 100 116 139;
     --color-hover: 71 85 105;
-    --color-primary: 14 165 233;
-    --color-primary-hover: 56 189 248;
+    --color-primary: 249 115 22;
+    --color-primary-hover: 251 146 60;
+    --color-accent: 34 197 94;
+    --color-accent-hover: 74 222 128;
     --color-surface: 100 116 139;
     --color-card-bg: 100 116 139;
   }
   
   body {
-    @apply bg-theme-bg-primary text-theme-text-primary transition-colors duration-200;
+    @apply bg-theme-bg-primary text-theme-text-primary transition-colors duration-300;
+  }
+  
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: rgb(var(--color-bg-tertiary));
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--color-primary));
+    border-radius: 5px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--color-primary-hover));
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply bg-theme-primary hover:bg-theme-primary-hover text-white font-medium px-4 py-2 rounded-lg transition-colors duration-200;
+    @apply bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-medium px-6 py-2.5 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg hover:scale-105 active:scale-95;
   }
   
   .btn-secondary {
-    @apply bg-theme-bg-tertiary hover:bg-theme-hover text-theme-text-primary font-medium px-4 py-2 rounded-lg transition-colors duration-200;
+    @apply bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-medium px-6 py-2.5 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg hover:scale-105 active:scale-95;
+  }
+  
+  .btn-outline {
+    @apply border-2 border-orange-500 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 font-medium px-6 py-2.5 rounded-lg transition-all duration-300 hover:scale-105 active:scale-95;
   }
   
   .card {
-    @apply bg-theme-card-bg rounded-xl shadow-sm border border-theme-border p-6 transition-colors duration-200;
+    @apply bg-theme-card-bg rounded-xl shadow-lg border border-theme-border p-6 transition-all duration-300 hover:shadow-xl hover:scale-[1.02];
   }
   
   .input-field {
-    @apply w-full px-3 py-2 border border-theme-border rounded-lg bg-theme-surface text-theme-text-primary placeholder-theme-text-tertiary focus:outline-none focus:ring-2 focus:ring-theme-primary focus:border-transparent transition-colors duration-200;
+    @apply w-full px-4 py-3 border-2 border-theme-border rounded-lg bg-theme-surface text-theme-text-primary placeholder-theme-text-tertiary focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all duration-300;
   }
   
   .slider-track {
@@ -82,6 +116,56 @@
   }
   
   .slider-thumb {
-    @apply appearance-none w-5 h-5 bg-theme-primary rounded-full cursor-pointer;
+    @apply appearance-none w-5 h-5 bg-gradient-to-r from-orange-500 to-green-500 rounded-full cursor-pointer shadow-md hover:shadow-lg transition-all duration-300;
+  }
+  
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-gradient-to-r from-orange-500 to-green-500 bg-clip-text text-transparent;
+  }
+  
+  /* Animated gradient background */
+  .gradient-bg {
+    @apply bg-gradient-to-r from-orange-500 via-orange-400 to-green-500 bg-[length:200%_100%];
+    animation: gradient-shift 3s ease infinite;
+  }
+  
+  /* Pulse animation */
+  .pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  
+  /* Shimmer effect */
+  .shimmer {
+    background: linear-gradient(90deg, transparent, rgba(249, 115, 22, 0.2), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+  }
+}
+
+@keyframes gradient-shift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(249, 115, 22, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(249, 115, 22, 0.8);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
   }
 }

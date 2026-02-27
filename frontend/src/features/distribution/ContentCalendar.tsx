@@ -3,33 +3,64 @@
  * Month view calendar for scheduling and tracking content
  */
 
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Calendar, Plus } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ChevronLeft, ChevronRight, Calendar, Plus, X, Clock, Mail, Trash2 } from 'lucide-react';
 
-export type ContentStatus = 'planned' | 'published' | 'draft';
+export type ContentStatus = 'scheduled' | 'reminded' | 'sent' | 'failed';
 
 export interface ScheduledContent {
   id: string;
-  title: string;
   content: string;
-  scheduledDate: Date;
+  platform: string;
+  scheduledDate: string;
+  scheduledTime: string;
   status: ContentStatus;
-  platform?: string;
+  userEmail: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
-interface ContentCalendarProps {
-  contents?: ScheduledContent[];
-  onSchedule?: (contentId: string, date: Date) => void;
-  onStatusChange?: (contentId: string, status: ContentStatus) => void;
-}
+const API_BASE_URL = 'http://localhost:3001';
 
-export const ContentCalendar: React.FC<ContentCalendarProps> = ({
-  contents = [],
-  onSchedule,
-  onStatusChange,
-}) => {
+// Generate time slots (every 30 minutes)
+const generateTimeSlots = (): string[] => {
+  const slots: string[] = [];
+  for (let hour = 0; hour < 24; hour++) {
+    for (let minute = 0; minute < 60; minute += 30) {
+      const h = hour.toString().padStart(2, '0');
+      const m = minute.toString().padStart(2, '0');
+      slots.push(`${h}:${m}`);
+    }
+  }
+  return slots;
+};
+
+const TIME_SLOTS = generateTimeSlots();
+
+const PLATFORMS = [
+  'LinkedIn',
+  'Twitter',
+  'Instagram',
+  'Facebook',
+  'YouTube',
+  'Medium',
+  'Blog',
+  'Newsletter',
+];
+
+export const ContentCalendar: React.FC = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [contents, setContents] = useState<ScheduledContent[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  
+  // Form state
+  const [formContent, setFormContent] = useState('');
+  const [formPlatform, setFormPlatform] = useState('LinkedIn');
+  const [formTime, setFormTime] = useState('09:00');
+  const [formEmail, setFormEmail] = useState('');
+  const [formError, setFormError] = useState('');
 
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -37,15 +68,133 @@ export const ContentCalendar: React.FC<ContentCalendarProps> = ({
   ];
 
   const statusColors: Record<ContentStatus, string> = {
-    planned: 'bg-blue-500',
-    published: 'bg-green-500',
-    draft: 'bg-gray-400',
+    scheduled: 'bg-blue-500',
+    reminded: 'bg-yellow-500',
+    sent: 'bg-green-500',
+    failed: 'bg-red-500',
   };
 
   const statusLabels: Record<ContentStatus, string> = {
-    planned: 'Planned',
-    published: 'Published',
-    draft: 'Draft',
+    scheduled: 'Scheduled',
+    reminded: 'Reminder Sent',
+    sent: 'Posted',
+    failed: 'Failed',
+  };
+
+  // Load scheduled posts on mount
+  useEffect(() => {
+    loadScheduledPosts();
+  }, []);
+
+  // Load scheduled posts from backend
+  const loadScheduledPosts = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${API_BASE_URL}/api/schedule`);
+      const data = await response.json();
+      
+      if (data.success) {
+        setContents(data.posts);
+      } else {
+        console.error('Failed to load posts:', data.error);
+      }
+    } catch (error) {
+      console.error('Failed to load scheduled posts:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Create new scheduled post
+  const handleSchedulePost = async () => {
+    if (!selectedDate) return;
+
+    // Validation
+    if (!formContent.trim()) {
+      setFormError('Content is required');
+      return;
+    }
+    if (!formEmail.trim()) {
+      setFormError('Email is required');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail)) {
+      setFormError('Invalid email format');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setFormError('');
+
+      const scheduledDate = new Date(selectedDate);
+      scheduledDate.setHours(0, 0, 0, 0);
+
+      const response = await fetch(`${API_BASE_URL}/api/schedule`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          content: formContent,
+          platform: formPlatform,
+          scheduledDate: scheduledDate.toISOString().split('T')[0],
+          scheduledTime: formTime,
+          userEmail: formEmail,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Reload posts
+        await loadScheduledPosts();
+        
+        // Reset form
+        setFormContent('');
+        setFormPlatform('LinkedIn');
+        setFormTime('09:00');
+        setFormEmail('');
+        setShowScheduleModal(false);
+        
+        alert('Post scheduled successfully! You will receive email notifications.');
+      } else {
+        setFormError(data.error || 'Failed to schedule post');
+      }
+    } catch (error) {
+      console.error('Failed to schedule post:', error);
+      setFormError('Failed to schedule post. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Delete scheduled post
+  const handleDeletePost = async (postId: string) => {
+    if (!confirm('Are you sure you want to delete this scheduled post?')) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await fetch(`${API_BASE_URL}/api/schedule/${postId}`, {
+        method: 'DELETE',
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        await loadScheduledPosts();
+        alert('Post deleted successfully');
+      } else {
+        alert(data.error || 'Failed to delete post');
+      }
+    } catch (error) {
+      console.error('Failed to delete post:', error);
+      alert('Failed to delete post. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Get days in month
@@ -77,10 +226,10 @@ export const ContentCalendar: React.FC<ContentCalendarProps> = ({
       currentDate.getFullYear(),
       currentDate.getMonth(),
       day
-    ).toDateString();
+    ).toISOString().split('T')[0];
 
     return contents.filter(content => 
-      new Date(content.scheduledDate).toDateString() === dateStr
+      content.scheduledDate === dateStr
     );
   };
 
@@ -104,8 +253,171 @@ export const ContentCalendar: React.FC<ContentCalendarProps> = ({
     setSelectedDate(date);
   };
 
+  const openScheduleModal = () => {
+    setShowScheduleModal(true);
+    setFormError('');
+  };
+
+  const closeScheduleModal = () => {
+    setShowScheduleModal(false);
+    setFormContent('');
+    setFormPlatform('LinkedIn');
+    setFormTime('09:00');
+    setFormError('');
+  };
+
   return (
     <div className="space-y-6">
+      {/* Loading Overlay */}
+      {loading && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-theme-card-bg rounded-lg p-6 shadow-xl">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto"></div>
+            <p className="mt-4 text-theme-text-primary">Loading...</p>
+          </div>
+        </div>
+      )}
+
+      {/* Schedule Modal */}
+      {showScheduleModal && selectedDate && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-theme-card-bg rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-2xl font-bold text-theme-text-primary">Schedule Content</h3>
+                  <p className="text-sm text-theme-text-secondary mt-1">
+                    {selectedDate.toLocaleDateString('en-US', { 
+                      weekday: 'long', 
+                      year: 'numeric', 
+                      month: 'long', 
+                      day: 'numeric' 
+                    })}
+                  </p>
+                </div>
+                <button
+                  onClick={closeScheduleModal}
+                  className="p-2 hover:bg-theme-hover rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5 text-theme-text-primary" />
+                </button>
+              </div>
+
+              {/* Form */}
+              <div className="space-y-4">
+                {/* Content */}
+                <div>
+                  <label className="block text-sm font-medium text-theme-text-primary mb-2">
+                    Content *
+                  </label>
+                  <textarea
+                    value={formContent}
+                    onChange={(e) => setFormContent(e.target.value)}
+                    placeholder="Enter your content here..."
+                    rows={6}
+                    className="input-field resize-none"
+                  />
+                </div>
+
+                {/* Platform */}
+                <div>
+                  <label className="block text-sm font-medium text-theme-text-primary mb-2">
+                    Platform *
+                  </label>
+                  <select
+                    value={formPlatform}
+                    onChange={(e) => setFormPlatform(e.target.value)}
+                    className="input-field"
+                  >
+                    {PLATFORMS.map(platform => (
+                      <option key={platform} value={platform}>
+                        {platform}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Time */}
+                <div>
+                  <label className="block text-sm font-medium text-theme-text-primary mb-2 flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    Time *
+                  </label>
+                  <select
+                    value={formTime}
+                    onChange={(e) => setFormTime(e.target.value)}
+                    className="input-field"
+                  >
+                    {TIME_SLOTS.map(time => (
+                      <option key={time} value={time}>
+                        {time}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Email */}
+                <div>
+                  <label className="block text-sm font-medium text-theme-text-primary mb-2 flex items-center gap-2">
+                    <Mail className="w-4 h-4" />
+                    Your Email *
+                  </label>
+                  <input
+                    type="email"
+                    value={formEmail}
+                    onChange={(e) => setFormEmail(e.target.value)}
+                    placeholder="your-email@example.com"
+                    className="input-field"
+                  />
+                  <p className="text-xs text-theme-text-secondary mt-1">
+                    You'll receive notifications at this email
+                  </p>
+                </div>
+
+                {/* Error Message */}
+                {formError && (
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                    <p className="text-sm text-red-800">{formError}</p>
+                  </div>
+                )}
+
+                {/* Info Box */}
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="text-2xl">📧</span>
+                    <div className="text-sm text-blue-800">
+                      <strong>Email Notifications:</strong>
+                      <ul className="list-disc list-inside mt-1 space-y-1">
+                        <li>Confirmation email when scheduled</li>
+                        <li>Reminder 1 hour before posting time</li>
+                        <li>Notification at posting time</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={closeScheduleModal}
+                  className="flex-1 px-6 py-3 border-2 border-theme-border rounded-lg text-theme-text-primary hover:bg-theme-hover transition-all duration-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSchedulePost}
+                  disabled={loading}
+                  className="flex-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Schedule Post
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -190,7 +502,7 @@ export const ContentCalendar: React.FC<ContentCalendarProps> = ({
                     <div
                       key={content.id}
                       className={`w-full h-1 rounded-full ${statusColors[content.status]}`}
-                      title={content.title}
+                      title={`${content.platform} - ${content.scheduledTime}`}
                     />
                   ))}
                   {dayContents.length > 3 && (
@@ -217,7 +529,10 @@ export const ContentCalendar: React.FC<ContentCalendarProps> = ({
                 day: 'numeric' 
               })}
             </h3>
-            <button className="btn-primary flex items-center gap-2">
+            <button 
+              onClick={openScheduleModal}
+              className="btn-primary flex items-center gap-2"
+            >
               <Plus className="w-4 h-4" />
               Schedule Content
             </button>
@@ -231,44 +546,70 @@ export const ContentCalendar: React.FC<ContentCalendarProps> = ({
                   className="p-4 bg-theme-bg-tertiary rounded-lg border border-theme-border"
                 >
                   <div className="flex items-start justify-between mb-2">
-                    <div>
-                      <h4 className="font-medium text-theme-text-primary">
-                        {content.title}
-                      </h4>
-                      {content.platform && (
-                        <span className="text-xs text-theme-text-secondary">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-medium text-theme-text-primary">
                           {content.platform}
                         </span>
-                      )}
+                        <span className="text-sm text-theme-text-secondary">
+                          at {content.scheduledTime}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-theme-text-secondary">
+                        <Mail className="w-3 h-3" />
+                        {content.userEmail}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${statusColors[content.status]}`} />
-                      <span className="text-sm text-theme-text-secondary">
-                        {statusLabels[content.status]}
-                      </span>
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-2 h-2 rounded-full ${statusColors[content.status]}`} />
+                        <span className="text-sm text-theme-text-secondary">
+                          {statusLabels[content.status]}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => handleDeletePost(content.id)}
+                        className="p-1.5 hover:bg-red-100 dark:hover:bg-red-900/20 rounded transition-colors"
+                        title="Delete post"
+                      >
+                        <Trash2 className="w-4 h-4 text-red-500" />
+                      </button>
                     </div>
                   </div>
-                  <p className="text-sm text-theme-text-secondary line-clamp-2">
+                  <p className="text-sm text-theme-text-secondary line-clamp-3 mt-2">
                     {content.content}
                   </p>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-theme-text-secondary">
-              No content scheduled for this date
+            <div className="text-center py-8">
+              <Calendar className="w-12 h-12 text-theme-text-tertiary mx-auto mb-3" />
+              <p className="text-theme-text-secondary mb-4">No content scheduled for this date</p>
+              <button 
+                onClick={openScheduleModal}
+                className="btn-primary inline-flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Schedule Content
+              </button>
             </div>
           )}
         </div>
       )}
 
       {/* Info Box */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+      <div className="bg-gradient-to-r from-orange-50 to-green-50 dark:from-orange-900/20 dark:to-green-900/20 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
         <div className="flex items-start gap-3">
           <span className="text-2xl">📅</span>
-          <div className="text-sm text-blue-800">
-            <strong>Tip:</strong> Click on any date to view or schedule content. 
-            Drag and drop functionality coming soon!
+          <div className="text-sm text-theme-text-primary">
+            <strong>How it works:</strong>
+            <ul className="list-disc list-inside mt-2 space-y-1 text-theme-text-secondary">
+              <li>Click on any date to view scheduled posts</li>
+              <li>Click "Schedule Content" to add a new post</li>
+              <li>You'll receive email notifications before posting time</li>
+              <li>Configure your email in backend/.env file (EMAIL_USER and EMAIL_PASSWORD)</li>
+            </ul>
           </div>
         </div>
       </div>

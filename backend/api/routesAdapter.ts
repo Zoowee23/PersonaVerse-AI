@@ -248,6 +248,18 @@ export function createApp(config: AdaptiveConfig): express.Application {
     app.use('/voice', voiceRouter);
     console.log('✓ Voice-to-Text Service loaded successfully');
   } catch (error) {
+    console.error('❌ Voice-to-Text Service failed to load:', error);
+    console.log('ℹ Voice-to-Text Service not available (optional module)');
+  }
+
+  // Mount scheduling routes (non-destructive addition)
+  try {
+    console.log('[Server] Attempting to load Scheduling Service...');
+    const { createSchedulingRouter } = require('./schedulingRoutes');
+    const schedulingRouter = createSchedulingRouter();
+    app.use('/api/schedule', schedulingRouter);
+    console.log('✓ Scheduling Service loaded successfully');
+  } catch (error) {
     console.error('❌ Voice-to-Text Service failed to load:');
     console.error(error);
     console.log('ℹ Voice-to-Text Service not available (optional module)');

@@ -56,15 +56,19 @@ function App() {
   return (
     <div className="min-h-screen bg-theme-bg-primary transition-colors duration-200">
       {/* Header */}
-      <header className="bg-theme-surface shadow-sm border-b border-theme-border sticky top-0 z-50 backdrop-blur-sm bg-opacity-95">
+      <header className="bg-theme-surface shadow-lg border-b-2 border-orange-500/20 sticky top-0 z-50 backdrop-blur-md bg-opacity-95">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-saffron to-primary-600 rounded-lg flex items-center justify-center shadow-md">
-                <Brain className="w-5 h-5 text-white" />
-              </div>
+              <motion.div 
+                whileHover={{ rotate: 360 }}
+                transition={{ duration: 0.6 }}
+                className="w-10 h-10 bg-gradient-to-br from-orange-500 to-green-500 rounded-xl flex items-center justify-center shadow-lg"
+              >
+                <Brain className="w-6 h-6 text-white" />
+              </motion.div>
               <div>
-                <h1 className="text-xl font-display font-bold text-theme-text-primary">
+                <h1 className="text-xl font-display font-bold gradient-text">
                   PersonaVerse AI
                 </h1>
                 <p className="text-sm text-theme-text-secondary">Digital Identity System</p>
@@ -73,57 +77,67 @@ function App() {
             
             <div className="flex items-center gap-4">
               <ThemeToggle />
-              <div className="flex bg-theme-bg-tertiary rounded-lg p-1 shadow-sm">
-                <button
+              <div className="flex bg-theme-bg-tertiary rounded-xl p-1 shadow-md">
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => setActiveTab('editor')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
                     activeTab === 'editor'
-                      ? 'bg-theme-primary text-white shadow-sm'
+                      ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md'
                       : 'text-theme-text-secondary hover:text-theme-text-primary hover:bg-theme-hover'
                   }`}
                 >
                   Content Editor
-                </button>
-                <button
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => setActiveTab('adaptive')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
                     activeTab === 'adaptive'
-                      ? 'bg-theme-primary text-white shadow-sm'
+                      ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md'
                       : 'text-theme-text-secondary hover:text-theme-text-primary hover:bg-theme-hover'
                   }`}
                 >
                   Adaptive Intelligence
-                </button>
-                <button
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => setActiveTab('workflow')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
                     activeTab === 'workflow'
-                      ? 'bg-theme-primary text-white shadow-sm'
+                      ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md'
                       : 'text-theme-text-secondary hover:text-theme-text-primary hover:bg-theme-hover'
                   }`}
                 >
                   Workflow Tools
-                </button>
-                <button
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => setActiveTab('distribution')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
                     activeTab === 'distribution'
-                      ? 'bg-theme-primary text-white shadow-sm'
+                      ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md'
                       : 'text-theme-text-secondary hover:text-theme-text-primary hover:bg-theme-hover'
                   }`}
                 >
-                  Distribution
-                </button>
-                <button
+                  Content Calendar
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={() => setActiveTab('dna')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
                     activeTab === 'dna'
-                      ? 'bg-theme-primary text-white shadow-sm'
+                      ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md'
                       : 'text-theme-text-secondary hover:text-theme-text-primary hover:bg-theme-hover'
                   }`}
                 >
                   DNA Analysis
-                </button>
+                </motion.button>
               </div>
             </div>
           </div>
@@ -196,13 +210,18 @@ function App() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="card text-center hover:shadow-lg transition-shadow duration-200"
+                whileHover={{ y: -8, scale: 1.02 }}
+                className="card group cursor-pointer"
               >
-                <div className="w-12 h-12 bg-gradient-to-br from-primary-100 to-primary-200 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <feature.icon className="w-6 h-6 text-primary-600" />
-                </div>
-                <h3 className="font-semibold text-theme-text-primary mb-2">{feature.title}</h3>
-                <p className="text-sm text-theme-text-secondary">{feature.description}</p>
+                <motion.div 
+                  whileHover={{ rotate: 360, scale: 1.1 }}
+                  transition={{ duration: 0.6 }}
+                  className="w-14 h-14 bg-gradient-to-br from-orange-100 to-green-100 dark:from-orange-900/30 dark:to-green-900/30 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-md group-hover:shadow-lg"
+                >
+                  <feature.icon className="w-7 h-7 text-orange-600 dark:text-orange-400" />
+                </motion.div>
+                <h3 className="font-semibold text-theme-text-primary mb-2 text-center group-hover:text-orange-600 transition-colors duration-300">{feature.title}</h3>
+                <p className="text-sm text-theme-text-secondary text-center">{feature.description}</p>
               </motion.div>
             ))}
           </div>
@@ -214,9 +233,10 @@ function App() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
-            className="bg-gradient-to-r from-saffron/10 via-primary-100/50 to-emerald/10 rounded-2xl p-8 text-center border border-theme-border shadow-lg"
+            whileHover={{ scale: 1.02 }}
+            className="bg-gradient-to-r from-orange-50 via-orange-100/50 to-green-50 dark:from-orange-900/20 dark:via-orange-800/10 dark:to-green-900/20 rounded-2xl p-8 text-center border-2 border-orange-200 dark:border-orange-800 shadow-xl hover:shadow-2xl transition-all duration-300"
           >
-            <h3 className="text-xl font-display font-bold text-theme-text-primary mb-4">
+            <h3 className="text-2xl font-display font-bold gradient-text mb-4">
               Experience the "Sixer Rule" Demo
             </h3>
             <p className="text-theme-text-secondary mb-6 max-w-2xl mx-auto">
@@ -225,18 +245,27 @@ function App() {
               cricket metaphors and cultural resonance.
             </p>
             <div className="flex flex-wrap justify-center gap-4 text-sm">
-              <div className="flex items-center gap-2 bg-theme-surface/50 px-4 py-2 rounded-lg border border-theme-border">
-                <div className="w-2 h-2 bg-saffron rounded-full"></div>
-                <span className="text-theme-text-primary">Western → Indian metaphors</span>
-              </div>
-              <div className="flex items-center gap-2 bg-theme-surface/50 px-4 py-2 rounded-lg border border-theme-border">
-                <div className="w-2 h-2 bg-emerald rounded-full"></div>
-                <span className="text-theme-text-primary">Authentic Hinglish integration</span>
-              </div>
-              <div className="flex items-center gap-2 bg-theme-surface/50 px-4 py-2 rounded-lg border border-theme-border">
-                <div className="w-2 h-2 bg-indigo rounded-full"></div>
-                <span className="text-theme-text-primary">Cultural resonance scoring</span>
-              </div>
+              <motion.div 
+                whileHover={{ scale: 1.05 }}
+                className="flex items-center gap-2 bg-white/80 dark:bg-gray-800/80 px-5 py-3 rounded-xl border-2 border-orange-300 dark:border-orange-700 shadow-md hover:shadow-lg transition-all duration-300"
+              >
+                <div className="w-3 h-3 bg-gradient-to-r from-orange-500 to-orange-600 rounded-full animate-pulse"></div>
+                <span className="text-theme-text-primary font-medium">Western → Indian metaphors</span>
+              </motion.div>
+              <motion.div 
+                whileHover={{ scale: 1.05 }}
+                className="flex items-center gap-2 bg-white/80 dark:bg-gray-800/80 px-5 py-3 rounded-xl border-2 border-green-300 dark:border-green-700 shadow-md hover:shadow-lg transition-all duration-300"
+              >
+                <div className="w-3 h-3 bg-gradient-to-r from-green-500 to-green-600 rounded-full animate-pulse"></div>
+                <span className="text-theme-text-primary font-medium">Authentic Hinglish integration</span>
+              </motion.div>
+              <motion.div 
+                whileHover={{ scale: 1.05 }}
+                className="flex items-center gap-2 bg-white/80 dark:bg-gray-800/80 px-5 py-3 rounded-xl border-2 border-orange-300 dark:border-orange-700 shadow-md hover:shadow-lg transition-all duration-300"
+              >
+                <div className="w-3 h-3 bg-gradient-to-r from-orange-400 to-green-400 rounded-full animate-pulse"></div>
+                <span className="text-theme-text-primary font-medium">Cultural resonance scoring</span>
+              </motion.div>
             </div>
           </motion.div>
         </div>
